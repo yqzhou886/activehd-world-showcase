@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ActiveHD-World (exp18a) — 100% Zero-Leakage Trajectory-Agnostic 3DGS Showcase</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --card: #131a2a;
+      --border: #232f48;
+      --text: #e6edf7;
+      --muted: #9aa8c2;
+      --accent: #4f9cff;
+      --green: #3ddc97;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+    }
+    .container { max-width: 1220px; margin: 0 auto; padding: 36px 20px 80px; }
+    header {
+      text-align: center;
+      padding: 36px 24px;
+      background: linear-gradient(135deg, #131c31 0%, #0e1424 100%);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      margin-bottom: 32px;
+    }
+    h1 { margin: 0 0 10px; font-size: 2.1rem; letter-spacing: -0.02em; }
+    .subtitle { color: var(--muted); max-width: 860px; margin: 0 auto 18px; font-size: 1.02rem; }
+    .badges { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+    .badge {
+      padding: 5px 12px; border-radius: 999px; font-size: 0.85rem; font-weight: 600;
+      background: rgba(79,156,255,0.14); color: var(--accent); border: 1px solid rgba(79,156,255,0.35);
+    }
+    .badge.green { background: rgba(61,220,151,0.14); color: var(--green); border-color: rgba(61,220,151,0.35); }
+    h2 {
+      margin: 40px 0 16px; font-size: 1.45rem;
+      border-left: 4px solid var(--accent); padding-left: 12px;
+    }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 18px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 20px; margin-bottom: 22px;
+    }
+    .card h3 { margin: 0 0 8px; font-size: 1.12rem; color: #fff; }
+    .card p { margin: 0 0 12px; color: var(--muted); font-size: 0.95rem; }
+    video, img {
+      width: 100%; border-radius: 10px; border: 1px solid var(--border);
+      display: block; background: #000;
+    }
+    .caption { font-size: 0.88rem; color: var(--muted); margin-top: 8px; }
+    table {
+      width: 100%; border-collapse: collapse; font-size: 0.94rem;
+      background: var(--card); border-radius: 12px; overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    th, td { padding: 12px 14px; text-align: center; border-bottom: 1px solid var(--border); }
+    th { background: #182238; color: #cfe0ff; font-weight: 600; }
+    td:first-child, th:first-child { text-align: left; }
+    .win { color: var(--green); font-weight: 700; }
+    .pill-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px; }
+    .pill {
+      flex: 1; min-width: 220px; background: #101726; border: 1px solid var(--border);
+      border-radius: 10px; padding: 14px;
+    }
+    .pill strong { display: block; color: var(--accent); margin-bottom: 4px; }
+    footer { text-align: center; color: var(--muted); font-size: 0.88rem; margin-top: 48px; }
+    a { color: var(--accent); text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>ActiveHD-World (<code>exp18a</code>)</h1>
+      <p class="subtitle">
+        仅给定 <strong>4 张参考图</strong>，在<strong>零测试轨迹泄漏（100% Trajectory-Agnostic）</strong>与<strong>给定原图零退化</strong>约束下，
+        融合 <strong>DUO 主动视角规划</strong> + <strong>ArgsWorld / FlashWorld</strong>，生成低空机器狗巡逻（h = 0.65m）高清 3DGS 场景。
+      </p>
+      <div class="badges">
+        <span class="badge green">3/3 未见场景盲测深度全面胜出 (-31.2%)</span>
+        <span class="badge green">OOD RealEstate10K +2.97 dB / LPIPS -8.1%</span>
+        <span class="badge">100% 零测试轨迹泄漏</span>
+        <span class="badge">5 场景零泄漏训练 (room0/1/2 + office3/4)</span>
+      </div>
+    </header>
+
+    <h2>一、核心方法架构（4 大有效机制闭环）</h2>
+    <div class="pill-row">
+      <div class="pill">
+        <strong>1. Render-in-the-Loop 5B DiT LoRA</strong>
+        用真实 <code>M0</code> 3DGS 渲染的模糊反馈 <code>prev_lat</code> 按 ArgsWorld 精确 4 步采样分布训练 <code>rank=16</code> LoRA，直接把模糊反馈去噪映射到锐利 GT。
+      </div>
+      <div class="pill">
+        <strong>2. 97.9% 冻结 + L2 锚定 4.44M gs_head</strong>
+        冻结 203.4M 解码主干，仅微调末端 <code>up_blocks[3]+gs_head</code> + L2 预训练权重锚定 + 零不透明度惩罚 + LPIPS/Sobel 感知边缘主导损失。
+      </div>
+      <div class="pill">
+        <strong>3. 100% 轨迹无关 2 轮闭环 DUO</strong>
+        规划器严禁读取测试轨迹；由 <code>M0</code> 点云自推导自由空间占据栅格，Round 1 选 4 桥接视角 (1.05m) → 更新 3DGS → Round 2 重打分选 8 低空视角 (0.65m)。
+      </div>
+      <div class="pill">
+        <strong>4. 参考视锥深度一致性 + 足迹门控融合</strong>
+        剔除所有遮挡 4 张给定参考视角的漂浮高斯与超大模糊高斯，确保原图 <code>Ref-PSNR ≥ M0</code> 且彻底去重影。
+      </div>
+    </div>
+
+    <h2>二、核心量化对比表（未见场景 108 帧盲测 + OOD RealEstate10K）</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>评测基准 / 未见场景</th>
+          <th>M0 Base (官方 ArgsWorld)</th>
+          <th>ActiveHD-World <code>exp18a</code> (零泄漏 SOTA)</th>
+          <th>提升幅度</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>RealEstate10K OOD</strong> (从未参与训练)</td>
+          <td>PSNR 21.68 dB / SSIM 0.757 / LPIPS 0.209</td>
+          <td class="win">PSNR 24.65 dB / SSIM 0.833 / LPIPS 0.192</td>
+          <td class="win">+2.97 dB / +0.076 / -8.1% 更锐利</td>
+        </tr>
+        <tr>
+          <td><strong>office0</strong> (36 帧盲测巡逻 3D 深度误差 D-L1↓)</td>
+          <td>54.2 cm (GT24: 41.4 cm)</td>
+          <td class="win">26.0 cm (GT24: 19.8 cm)</td>
+          <td class="win">-52.0% (误差砍半)</td>
+        </tr>
+        <tr>
+          <td><strong>office1</strong> (36 帧盲测巡逻 3D 深度误差 D-L1↓)</td>
+          <td>80.5 cm (GT24: 18.16 dB / 50.1 cm)</td>
+          <td class="win">55.9 cm (GT24: 20.22 dB / 30.5 cm)</td>
+          <td class="win">-30.6% (GT24 +2.06 dB / LPIPS -13.3%)</td>
+        </tr>
+        <tr>
+          <td><strong>office2</strong> (36 帧盲测巡逻 3D 深度误差 D-L1↓)</td>
+          <td>93.8 cm</td>
+          <td class="win">75.2 cm</td>
+          <td class="win">-19.8% (Ref-PSNR +1.84 dB)</td>
+        </tr>
+        <tr>
+          <td><strong>108 帧盲测巡逻 3 场景均值 D-L1↓</strong></td>
+          <td>76.2 cm</td>
+          <td class="win">52.4 cm</td>
+          <td class="win">-31.2% (3/3 场景零短板全胜)</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>三、机器狗低空盲测巡逻三栏对比视频（h = 0.65m，100% 未知路线）</h2>
+    <p style="color:var(--muted)">左：Replica 真实 3D GT Mesh（无光照反照率） | 中：M0 Base（官方 ArgsWorld） | 右：<strong>ActiveHD-World <code>exp18a</code>（零泄漏全系统）</strong></p>
+
+    <div class="card">
+      <h3>1. 未见场景 <code>office0</code> — 盲测机器狗巡逻对比（3D 深度误差 54.2 cm → 26.0 cm, -52.0%）</h3>
+      <video controls playsinline loop muted preload="metadata" src="videos/office0_exp18a_blind_patrol_3panel.mp4"></video>
+      <div class="caption"><a href="videos/office0_exp18a_blind_patrol_3panel.mp4" download>下载 MP4 原视频 (office0)</a></div>
+    </div>
+
+    <div class="card">
+      <h3>2. 未见盲测场景 <code>office1</code> — 盲测机器狗巡逻对比（3D 深度误差 80.5 cm → 55.9 cm, -30.6%）</h3>
+      <video controls playsinline loop muted preload="metadata" src="videos/office1_exp18a_blind_patrol_3panel.mp4"></video>
+      <div class="caption"><a href="videos/office1_exp18a_blind_patrol_3panel.mp4" download>下载 MP4 原视频 (office1)</a></div>
+    </div>
+
+    <div class="card">
+      <h3>3. 最难盲测场景 <code>office2</code> — 盲测机器狗巡逻对比（3D 深度误差 93.8 cm → 75.2 cm, -19.8%）</h3>
+      <video controls playsinline loop muted preload="metadata" src="videos/office2_exp18a_blind_patrol_3panel.mp4"></video>
+      <div class="caption"><a href="videos/office2_exp18a_blind_patrol_3panel.mp4" download>下载 MP4 原视频 (office2)</a></div>
+    </div>
+
+    <h2>四、高清原图静态对比（点击可放大查看原分辨率）</h2>
+
+    <div class="card">
+      <h3>OOD 防遗忘实景验证：RealEstate10K（上行：真实 GT | 下行：<code>exp18a</code>）</h3>
+      <p>OOD-Novel PSNR 24.65 dB (+2.97 dB)、SSIM 0.833 (+0.076)、LPIPS 0.192（比官方原版更锐利 -8.1%）。</p>
+      <a href="images/exp18a_ood_re10k.png" target="_blank"><img src="images/exp18a_ood_re10k.png" alt="OOD RealEstate10K" loading="lazy" /></a>
+    </div>
+
+    <div class="card">
+      <h3><code>office1</code> 24 帧 Held-out GT 对比（GT | M0 Base | exp18a B=0 | exp18a 零泄漏全系统）</h3>
+      <p>第 2 行倾斜错位的蓝色世界地图屏像素级对齐真值，第 4 行丢失的白色小边桌完整恢复（GT24 PSNR +2.06 dB, D-L1 -39.1%）。</p>
+      <a href="images/exp18a_office1_gt24.png" target="_blank"><img src="images/exp18a_office1_gt24.png" alt="office1 GT24" loading="lazy" /></a>
+    </div>
+
+    <div class="card">
+      <h3><code>office0</code> 24 帧 Held-out GT 对比（GT | M0 Base | exp18a B=0 | exp18a 零泄漏全系统）</h3>
+      <p>GT24 D-L1 41.4 cm → 19.8 cm (-52.2%)，第 3 行地毯大面积白洞显著补全。</p>
+      <a href="images/exp18a_office0_gt24.png" target="_blank"><img src="images/exp18a_office0_gt24.png" alt="office0 GT24" loading="lazy" /></a>
+    </div>
+
+    <div class="card">
+      <h3><code>office0</code> 盲测机器狗巡逻对比（M0 Base | exp18a B=0 | exp18a 零泄漏全系统）</h3>
+      <p>第 4 行白板右上角白洞彻底填平，踢脚线与门框无重影。</p>
+      <a href="images/exp18a_office0_blind_patrol.png" target="_blank"><img src="images/exp18a_office0_blind_patrol.png" alt="office0 blind patrol" loading="lazy" /></a>
+    </div>
+
+    <div class="card">
+      <h3><code>office2</code> 24 帧 Held-out GT 与盲测机器狗巡逻对比</h3>
+      <p>Ref-PSNR +1.84 dB，GT24 SSIM +0.046，盲测深度误差 -19.8%。</p>
+      <a href="images/exp18a_office2_gt24.png" target="_blank"><img src="images/exp18a_office2_gt24.png" alt="office2 GT24" loading="lazy" /></a>
+      <div style="height:14px"></div>
+      <a href="images/exp18a_office2_blind_patrol.png" target="_blank"><img src="images/exp18a_office2_blind_patrol.png" alt="office2 blind patrol" loading="lazy" /></a>
+    </div>
+
+    <footer>
+      ActiveHD-World Research Showcase · Generated 2026-12-15 · 100% Zero Test-Trajectory Leakage &amp; OOD Anti-Forgetting Verified
+    </footer>
+  </div>
+</body>
+</html>
