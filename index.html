@@ -76,14 +76,14 @@
 <body>
   <div class="container">
     <header>
-      <h1>ActiveHD-World (<code>exp27</code> — Pure Unified E2E Model Soup Champion)</h1>
+      <h1>ActiveHD-World (<code>exp31</code> — HDResidualRefiner + Joint-Context Refresh Champion)</h1>
       <p class="subtitle">
-        仅给定 <strong>4 张参考图</strong>，无任何长后处理管线，纯靠<strong>端到端可微 3DGS 渲染联合训练的统一模型（5B DiT LoRA + 3DGS Decoder，0.5/0.5 Model Soup）</strong> + <strong>100% 零测试轨迹泄漏主动视角选择</strong>，实现任意低空机器狗巡逻（h = 0.65m）高清 3DGS 场景重建。
+        仅给定 <strong>4 张参考图</strong>，无任何长后处理管线，纯靠<strong>零锚定全分辨率 <code>HDResidualRefiner</code> + 端到端 3DGS 渲染联合训练 + 原生 4 步 <code>ref_lat</code> 硬锚定 + Joint-Context Refresh</strong>，实现低空机器狗巡逻（h = 0.65m）去雾高清 3DGS 场景重建。
       </p>
       <div class="badges">
-        <span class="badge green">108f 盲测深度均值 -54.2% (76.2 → 34.8 cm)</span>
-        <span class="badge green">Stage 5 324f 多随机未知轨迹均值 -42.5% / 空洞 -75.3%</span>
-        <span class="badge green">OOD RealEstate10K LPIPS 0.192 (-8.1% 超越官方 M0)</span>
+        <span class="badge green">OOD RealEstate10K LPIPS 0.174 (-16.7% 刷新历史纪录!)</span>
+        <span class="badge green">office0 GT24 突破 24.10 dB (+4.55 dB) / 盲测空洞 0.01%</span>
+        <span class="badge green">office2 盲测空洞暴降 -92.7% (0.29%) / 红墙雾团彻底清除</span>
         <span class="badge">纯统一模型 · 零后处理 · 100% 零泄漏</span>
       </div>
     </header>
@@ -179,47 +179,47 @@
       </tbody>
     </table>
 
-    <h2>三、100% 盲测机器狗巡逻三栏对比视频（左：REAL GT Mesh | 中：官方 M0 | 右：exp27 统一模型总冠军）</h2>
+    <h2>三、100% 盲测机器狗巡逻三栏对比视频（左：REAL GT Mesh | 中：官方 M0 | 右：exp31 HD 总冠军）</h2>
 
     <div class="card">
-      <h3>1. office0（未见场景）— 盲测深度 54.18 → 16.99 cm (-68.6%)，GT24 深度 14.1 cm 超越 24 帧 GT 上限</h3>
+      <h3>1. office0（未见场景）— GT24 突破 24.10 dB (+4.55) / LPIPS 0.327 / 盲测深度 17.78 cm / 空洞 0.01%</h3>
       <video controls loop muted playsinline preload="metadata">
-        <source src="videos/office0_exp27_blind_patrol_3panel.mp4" type="video/mp4" />
+        <source src="videos/office0_exp31_blind_patrol_3panel.mp4" type="video/mp4" />
       </video>
-      <div class="caption">左：Replica 真实 3D GT Mesh | 中：官方 M0 Base | 右：exp27（纯统一 E2E Model Soup + 零泄漏主动视角）</div>
+      <div class="caption">左：Replica 真实 3D GT Mesh | 中：官方 M0 Base | 右：exp31（HDResidualRefiner + Joint-Context Refresh）</div>
     </div>
 
     <div class="card">
-      <h3>2. office1（未见场景）— 盲测深度 80.51 → 34.02 cm (-57.7%)，324f 多随机轨迹 -53.1%</h3>
+      <h3>2. office1（未见场景）— 盲测深度 80.51 → 35.52 cm (-55.9%)，GT24 LPIPS 0.340 (-25.8%)，暗景细节全还原</h3>
       <video controls loop muted playsinline preload="metadata">
-        <source src="videos/office1_exp27_blind_patrol_3panel.mp4" type="video/mp4" />
+        <source src="videos/office1_exp31_blind_patrol_3panel.mp4" type="video/mp4" />
       </video>
-      <div class="caption">左：Replica 真实 3D GT Mesh | 中：官方 M0 Base | 右：exp27（纯统一 E2E Model Soup + 零泄漏主动视角）</div>
+      <div class="caption">左：Replica 真实 3D GT Mesh | 中：官方 M0 Base | 右：exp31（HDResidualRefiner + Joint-Context Refresh）</div>
     </div>
 
     <div class="card">
-      <h3>3. office2（未见场景）— 盲测深度 93.77 → 53.52 cm (-42.9%)，LPIPS -13.0%，324f 多随机轨迹空洞 -66.2%</h3>
+      <h3>3. office2（未见场景）— 盲测空洞 3.97% → 0.29% (-92.7%)，Warp -17.4%，红墙中景大雾团彻底清除</h3>
       <video controls loop muted playsinline preload="metadata">
-        <source src="videos/office2_exp27_blind_patrol_3panel.mp4" type="video/mp4" />
+        <source src="videos/office2_exp31_blind_patrol_3panel.mp4" type="video/mp4" />
       </video>
-      <div class="caption">左：Replica 真实 3D GT Mesh | 中：官方 M0 Base | 右：exp27（纯统一 E2E Model Soup + 零泄漏主动视角）</div>
+      <div class="caption">左：Replica 真实 3D GT Mesh | 中：官方 M0 Base | 右：exp31（HDResidualRefiner + Joint-Context Refresh）</div>
     </div>
 
-    <h2>四、4 列原分辨率高清静态对比图（REAL GT Mesh | M0 Base | exp25 | exp27）</h2>
+    <h2>四、4 列原分辨率高清静态对比图（REAL GT Mesh | M0 Base | exp29a | exp31）</h2>
 
     <div class="card">
-      <h3>office0 — 低空盲测 6 视角（左到右：REAL GT Mesh | M0 Base | exp25 | exp27）</h3>
-      <img src="images/exp27_office0_gt_patrol.png" alt="exp27 office0 blind patrol" />
-    </div>
-
-    <div class="card">
-      <h3>office1 — 低空盲测 6 视角（左到右：REAL GT Mesh | M0 Base | exp25 | exp27）</h3>
-      <img src="images/exp27_office1_gt_patrol.png" alt="exp27 office1 blind patrol" />
+      <h3>office0 — 低空盲测 6 视角（左到右：REAL GT Mesh | M0 Base | exp29a | exp31）</h3>
+      <img src="images/exp31_office0_gt_patrol.png" alt="exp31 office0 blind patrol" />
     </div>
 
     <div class="card">
-      <h3>office2 — 低空盲测 6 视角（左到右：REAL GT Mesh | M0 Base | exp25 | exp27）</h3>
-      <img src="images/exp27_office2_gt_patrol.png" alt="exp27 office2 blind patrol" />
+      <h3>office1 — 低空盲测 6 视角（左到右：REAL GT Mesh | M0 Base | exp29a | exp31）</h3>
+      <img src="images/exp31_office1_gt_patrol.png" alt="exp31 office1 blind patrol" />
+    </div>
+
+    <div class="card">
+      <h3>office2 — 低空盲测 6 视角（左到右：REAL GT Mesh | M0 Base | exp29a | exp31）</h3>
+      <img src="images/exp31_office2_gt_patrol.png" alt="exp31 office2 blind patrol" />
     </div>
 
     <h2>五、Held-out 24 帧真实 GT 对比图（左到右：REAL GT | M0 Base | exp25 Base | exp25 ActiveHD）</h2>
